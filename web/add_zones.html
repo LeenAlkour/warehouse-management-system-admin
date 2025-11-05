@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <title>نظام إدارة مناطق المستودع</title>
+    <style>
+        :root {
+            --primary-color: #007E8D;
+            --primary-light: #2a9dac;
+            --primary-dark: #005f6b;
+            --secondary-color: #FF6B35;
+            --accent-color: #00B4D8;
+            --light-bg: #f8f9fa;
+            --dark-text: #343a40;
+            --light-text: #f8f9fa;
+            --border-color: #dee2e6;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --shadow: 0 2px 6px rgba(0,0,0,0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: var(--dark-text);
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #sidebar {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.97);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            max-height: 90vh;
+            overflow-y: auto;
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            min-height: 200px;
+            box-shadow: var(--shadow);
+            z-index: 100;
+        }
+
+        #sidebar h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 8px;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+            min-width: 280px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: var(--primary-dark);
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            transition: var(--transition);
+            background-color: white;
+        }
+
+        .form-control:disabled {
+            background-color: #f5f5f5;
+            color: #999;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: var(--transition);
+            margin-top: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+
+        #message {
+            margin-top: 12px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .message-success {
+            background-color: rgba(40, 167, 69, 0.1);
+            color: var(--success-color);
+            border: 1px solid var(--success-color);
+        }
+
+        .message-error {
+            background-color: rgba(220, 53, 69, 0.1);
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+        }
+
+        #areaDetailsSidebar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 300px;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            direction: rtl;
+            text-align: right;
+            display: none;
+            box-shadow: var(--shadow);
+            z-index: 1000;
+            max-height: calc(95vh - 40px);
+            overflow: hidden;
+        }
+
+        #areaDetailsSidebar h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 8px;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .area-property {
+            margin: 12px 0;
+            padding: 8px;
+            background-color: rgba(0, 126, 141, 0.05);
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+
+        .area-property strong {
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+
+        .color-preview {
+            width: 30px;
+            height: 16px;
+            border-radius: 3px;
+            border: 1px solid var(--border-color);
+            margin-top: 8px;
+        }
+
+        .checkbox-group {
+            margin: 12px 0;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+
+        .checkbox-label input {
+            margin-left: 6px;
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .checkbox-label input:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.min.js"></script>
+</head>
+<body>
+<!-- شريط تفاصيل المنطقة -->
+<div id="areaDetailsSidebar">
+    <h3>تفاصيل المنطقة</h3>
+    <div id="areaDetailsContent">
+        <!-- سيتم تعبئته ديناميكياً -->
+    </div>
+    <button id="deleteAreaBtn" class="btn btn-danger">إلغاء المنطقة</button>
+    <button id="closeDetailsBtn" class="btn btn-primary">إغلاق</button>
+</div>
+
+<!-- الشريط الجانبي الرئيسي -->
+<div id="sidebar">
+    <h3>إضافة منطقة جديدة</h3>
+
+    <div class="form-group">
+        <label for="areaName">اسم المنطقة:</label>
+        <input type="text" id="areaName" class="form-control" placeholder="مثال: تخزين المواد الغذائية">
+    </div>
+
+    <div class="form-group">
+        <label for="areaType">نوع المنطقة:</label>
+        <select id="areaType" class="form-control">
+            <option value="storage">تخزين</option>
+            <option value="loading">تحميل</option>
+            <option value="receiving">استلام</option>
+            <option value="processing">معالجة</option>
+            <option value="aisle">ممر</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="minTemp">درجة الحرارة الدنيا (°C):</label>
+        <input type="number" id="minTemp" class="form-control" placeholder="مثال: 2">
+    </div>
+
+    <div class="form-group">
+        <label for="maxTemp">درجة الحرارة العليا (°C):</label>
+        <input type="number" id="maxTemp" class="form-control" placeholder="مثال: 6">
+    </div>
+
+    <div class="form-group">
+        <label for="humidityMin">الرطوبة الدنيا (%):</label>
+        <input type="number" id="humidityMin" class="form-control" placeholder="مثال: 40">
+    </div>
+
+    <div class="form-group">
+        <label for="humidityMax">الرطوبة العليا (%):</label>
+        <input type="number" id="humidityMax" class="form-control" placeholder="مثال: 60">
+    </div>
+
+    <div class="checkbox-group">
+        <label class="checkbox-label">
+            <input type="checkbox" id="isVentilated"> يحتوي على تهوية
+        </label>
+        <label class="checkbox-label">
+            <input type="checkbox" id="isShaded"> مظلل
+        </label>
+        <label class="checkbox-label">
+            <input type="checkbox" id="isDark"> مظلم
+        </label>
+    </div>
+
+    <button id="saveBtn" class="btn btn-primary">حفظ المنطقة</button>
+    <button id="goToPageBtn" class="btn btn-primary">تم إضافة جميع المناطق</button>
+    <div id="message"></div>
+</div>
+
+<script>
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xFFEFEFEF);
+
+    const aspect = window.innerWidth / window.innerHeight;
+    const viewSize = 20;
+    const camera = new THREE.OrthographicCamera(
+        -viewSize * aspect / 2,
+        viewSize * aspect / 2,
+        viewSize / 2,
+        -viewSize / 2,
+        0.1,
+        1000
+    );
+    camera.position.set(0, 120, 90);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.25;
+    controls.minDistance = 1;
+    controls.maxDistance = 100;
+     controls.minPolarAngle = Math.PI / 6;
+    controls.maxPolarAngle = 3 * Math.PI / 6;
+    controls.enableRotate = false;
+    controls.enablePan = false;
+    controls.enableZoom = true;
+
+    const squareSize = 1;
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    const coloredSquares = JSON.parse(localStorage.getItem("coloredSquares")) || [];
+    let areas = [];
+    const squaresMap = new Map();
+    let selectedSquares = [];
+    let currentAreaDetails = null;
+
+    console.log("coloredSquares content:", coloredSquares);
+
+    coloredSquares.forEach(square => {
+        const geometry = new THREE.PlaneGeometry(squareSize, squareSize);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0xfe0e0e0,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.5
+        });
+        const plane = new THREE.Mesh(geometry, material);
+        plane.rotation.x = -Math.PI / 2;
+        plane.position.set(square.x, 0, square.z);
+
+        plane.userData = {
+            baseColor: material.color.clone(),
+            areaName: null,
+            selected: false,
+            coords: { x: square.x, z: square.z },
+            id: square.id
+        };
+
+        scene.add(plane);
+
+        const edges = new THREE.EdgesGeometry(geometry);
+        const lineMaterial = new THREE.LineBasicMaterial({
+            color: 0x000000,
+            linewidth: 1
+        });
+        const line = new THREE.LineSegments(edges, lineMaterial);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(square.x, 0.01, square.z);
+        scene.add(line);
+
+        squaresMap.set(`${square.x},${square.z}`, plane);
+    });
+
+    function renderAreas() {
+        areas.forEach(area => {
+            area.squares.forEach(coord => {
+                const key = `${coord.x},${coord.z}`;
+                const square = squaresMap.get(key);
+                if (square) {
+                    square.material.color.set(area.color);
+                    square.userData.areaName = area.name;
+                }
+            });
+        });
+    }
+    renderAreas();
+
+    const areaDetailsSidebar = document.getElementById('areaDetailsSidebar');
+    const areaDetailsContent = document.getElementById('areaDetailsContent');
+    const closeDetailsBtn = document.getElementById('closeDetailsBtn');
+    const deleteAreaBtn = document.getElementById('deleteAreaBtn');
+    const goToPageBtn = document.getElementById('goToPageBtn');
+
+    closeDetailsBtn.addEventListener('click', () => {
+        areaDetailsSidebar.style.display = 'none';
+    });
+
+    goToPageBtn.addEventListener('click', () => {
+        window.location.href = '/add_cabinets.html';
+    });
+
+    deleteAreaBtn.addEventListener('click', async () => {
+        if (!currentAreaDetails) return;
+
+        if (confirm(`هل أنت متأكد من رغبتك في إلغاء المنطقة "${currentAreaDetails.name}"؟`)) {
+            try {
+                await deleteAreaFromApi(currentAreaDetails);
+
+                areas = areas.filter(a => a.id !== currentAreaDetails.id);
+
+                currentAreaDetails.squares.forEach(coord => {
+                    const key = `${coord.x},${coord.z}`;
+                    const square = squaresMap.get(key);
+                    if (square) {
+                        square.material.color.copy(square.userData.baseColor);
+                        square.userData.areaName = null;
+                    }
+                });
+
+                showMessage(`✅ تم إلغاء المنطقة "${currentAreaDetails.name}" بنجاح`, true);
+                areaDetailsSidebar.style.display = 'none';
+                currentAreaDetails = null;
+            } catch (error) {
+                showMessage(`⚠️ فشل في إلغاء المنطقة: ${error.message}`);
+            }
+        }
+    });
+
+    async function deleteAreaFromApi(area) {
+        try {
+            const response = await fetch(`http://192.168.1.21:8000/api/warehouse-design/zones/${area.id}`, {
+                method: 'DELETE',
+
+            });
+
+            if (!response.ok) {
+                throw new Error(`خطأ في الإرسال: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            console.log('تم إلغاء المنطقة بنجاح من الخادم:', data);
+            return data;
+        } catch (error) {
+            console.error('فشل إلغاء المنطقة من الخادم:', error);
+            showMessage("⚠️ حدث خطأ أثناء إلغاء المنطقة من الخادم");
+            throw error;
+        }
+    }
+
+    function onMouseClick(event) {
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+
+        const intersects = raycaster.intersectObjects(Array.from(squaresMap.values()));
+
+        if (intersects.length > 0) {
+            const sq = intersects[0].object;
+
+            if (sq.userData.areaName) {
+                const area = areas.find(a => a.name === sq.userData.areaName);
+                if (area) {
+                    currentAreaDetails = area;
+                    showAreaDetails(area);
+                    return;
+                }
+            }
+
+            if (!sq.userData.selected) {
+                sq.userData.selected = true;
+                sq.material.color.set(0xFFAA33);
+                selectedSquares.push(sq);
+            } else {
+                sq.userData.selected = false;
+                sq.material.color.copy(sq.userData.baseColor);
+                selectedSquares = selectedSquares.filter(s => s !== sq);
+            }
+
+            clearMessage();
+            areaDetailsSidebar.style.display = 'none';
+        } else {
+            areaDetailsSidebar.style.display = 'none';
+        }
+    }
+
+    function showAreaDetails(area) {
+        let html = `
+            <div class="area-property">
+                <strong>اسم المنطقة:</strong>
+                <span>${area.name}</span>
+            </div>
+            <div class="area-property">
+                <strong>نوع المنطقة:</strong>
+                <span>${getAreaTypeName(area.type)}</span>
+            </div>
+            ${area.type === 'storage' ? `
+            <div class="area-property">
+                <strong>درجة الحرارة:</strong>
+                <span>${area.min_temperature}° - ${area.max_temperature}°</span>
+            </div>
+            <div class="area-property">
+                <strong>الرطوبة:</strong>
+                <span>${area.humidity_min}% - ${area.humidity_max}%</span>
+            </div>
+            <div class="area-property">
+                <strong>تهوية:</strong>
+                <span>${area.is_ventilated ? 'نعم' : 'لا'}</span>
+            </div>
+            <div class="area-property">
+                <strong>مظلل:</strong>
+                <span>${area.is_shaded ? 'نعم' : 'لا'}</span>
+            </div>
+            <div class="area-property">
+                <strong>مظلم:</strong>
+                <span>${area.is_dark ? 'نعم' : 'لا'}</span>
+            </div>
+            ` : ''}
+            <div class="area-property">
+                <strong>المساحة:</strong>
+                <span>${area.squares.length} متر مربع</span>
+            </div>
+            <div class="color-preview" style="background-color: ${area.color};"></div>
+        `;
+        areaDetailsContent.innerHTML = html;
+        areaDetailsSidebar.style.display = 'block';
+    }
+
+    function getAreaTypeName(type) {
+        const types = {
+            'storage': 'تخزين',
+            'loading': 'تحميل',
+            'receiving': 'استلام',
+            'processing': 'معالجة',
+            'aisle': 'ممر'
+        };
+        return types[type] || type;
+    }
+
+    function updateFieldsBasedOnAreaType() {
+        const areaType = document.getElementById('areaType').value;
+        const isStorage = areaType === 'storage'; // التعديل هنا
+
+        const fieldsToDisable = [
+            'minTemp', 'maxTemp', 'humidityMin', 'humidityMax',
+            'isVentilated', 'isShaded', 'isDark'
+        ];
+
+        fieldsToDisable.forEach(id => {
+            const field = document.getElementById(id);
+            field.disabled = !isStorage; // التعديل هنا
+
+            if (!isStorage) { // التعديل هنا
+                if (field.type === 'checkbox') {
+                    field.checked = false;
+                } else {
+                    field.value = '';
+                }
+            }
+        });
+    }
+
+    // استدعاء الدالة عند تغيير نوع المنطقة
+    document.getElementById('areaType').addEventListener('change', updateFieldsBasedOnAreaType);
+
+    // استدعاء الدالة عند تحميل الصفحة
+    window.addEventListener('load', updateFieldsBasedOnAreaType);
+
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+        try {
+            const areaName = document.getElementById('areaName').value.trim();
+            const areaType = document.getElementById('areaType').value;
+            const isStorage = areaType === 'storage'; // التعديل هنا
+
+            let minTemp = isStorage ? Number(document.getElementById('minTemp').value) : 0;
+            let maxTemp = isStorage ? Number(document.getElementById('maxTemp').value) : 0;
+            let humidityMin = isStorage ? Number(document.getElementById('humidityMin').value) : 0;
+            let humidityMax = isStorage ? Number(document.getElementById('humidityMax').value) : 0;
+            let isVentilated = isStorage ? document.getElementById('isVentilated').checked : false;
+            let isShaded = isStorage ? document.getElementById('isShaded').checked : false;
+            let isDark = isStorage ? document.getElementById('isDark').checked : false;
+
+            if (selectedSquares.length === 0) {
+                showMessage("يرجى اختيار مربعات لتشكيل المنطقة أولاً");
+                return;
+            }
+            if (!areaName) {
+                showMessage("يرجى إدخال اسم للمنطقة");
+                return;
+            }
+
+            if (isStorage) {
+                if (isNaN(minTemp) || isNaN(maxTemp)) {
+                    showMessage("يرجى إدخال أرقام صحيحة في درجات الحرارة");
+                    return;
+                }
+                if (isNaN(humidityMin) || isNaN(humidityMax)) {
+                    showMessage("يرجى إدخال أرقام صحيحة في الرطوبة");
+                    return;
+                }
+                if (minTemp > maxTemp) {
+                    showMessage("درجة الحرارة الدنيا يجب أن تكون أقل أو تساوي درجة الحرارة العليا");
+                    return;
+                }
+                if (humidityMin > humidityMax) {
+                    showMessage("أدنى رطوبة يجب أن تكون أقل أو تساوي أعلى رطوبة");
+                    return;
+                }
+            }
+
+            const newColor = new THREE.Color(Math.random(), Math.random(), Math.random());
+
+            const squaresCoords = selectedSquares.map(sq => ({
+                x: sq.userData.coords.x,
+                z: sq.userData.coords.z,
+                id: sq.userData.id
+            }));
+
+            const areaToSave = {
+                name: areaName,
+                type: areaType,
+                min_temperature: minTemp,
+                max_temperature: maxTemp,
+                humidity_min: humidityMin,
+                humidity_max: humidityMax,
+                is_ventilated: isVentilated,
+                is_shaded: isShaded,
+                is_dark: isDark,
+                color: '#' + newColor.getHexString(),
+                squares: squaresCoords
+            };
+
+            const savedArea = await sendAreaToApi(areaToSave);
+            areas.push(savedArea);
+
+            selectedSquares.forEach(sq => {
+                sq.userData.selected = false;
+                sq.userData.areaName = savedArea.name;
+                sq.material.color.set(newColor);
+            });
+
+            selectedSquares = [];
+            document.getElementById('areaName').value = "";
+            document.getElementById('minTemp').value = "";
+            document.getElementById('maxTemp').value = "";
+            document.getElementById('humidityMin').value = "";
+            document.getElementById('humidityMax').value = "";
+            document.getElementById('isVentilated').checked = false;
+            document.getElementById('isShaded').checked = false;
+            document.getElementById('isDark').checked = false;
+
+            showMessage("✅ تم حفظ المنطقة بنجاح", true);
+
+        } catch (error) {
+            console.error('Error saving area:', error);
+            showMessage(`⚠️ حدث خطأ أثناء حفظ المنطقة: ${error.message}`);
+        }
+    });
+
+    async function sendAreaToApi(area) {
+        const bodyData = {
+            name: area.name,
+            type: area.type,
+            min_temperature: area.min_temperature,
+            max_temperature: area.max_temperature,
+            humidity_min: area.humidity_min,
+            humidity_max: area.humidity_max,
+            is_ventilated: area.is_ventilated,
+            is_shaded: area.is_shaded,
+            is_dark: area.is_dark,
+            coordinate_ids: area.squares.map(sq => sq.id)
+        };
+
+        try {
+            const response = await fetch('http://192.168.1.21:8000/api/warehouse-design/zones', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(bodyData),
+            });
+
+            if (!response.ok) {
+                throw new Error(`خطأ في الإرسال: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            console.log('تم إرسال المنطقة بنجاح إلى الخادم:', data);
+
+            area.id = data.data.zone.id;
+            console.log('تم إرسال المنطقة بنجاح إلى الخادم:', area.id);
+
+            return area;
+
+        } catch (error) {
+            console.error('فشل إرسال المنطقة إلى الخادم:', error);
+            showMessage("⚠️ حدث خطأ أثناء إرسال المنطقة إلى الخادم");
+            throw error;
+        }
+    }
+
+    function showMessage(text, success = false) {
+        const msg = document.getElementById('message');
+        msg.textContent = text;
+        msg.className = success ? 'message-success' : 'message-error';
+    }
+
+    function clearMessage() {
+        const msg = document.getElementById('message');
+        msg.textContent = "";
+        msg.className = "";
+    }
+
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(5, 10, 5);
+    scene.add(light);
+
+    const ambientLight = new THREE.AmbientLight(0x404040, 0.7);
+    scene.add(ambientLight);
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+        const aspect = window.innerWidth / window.innerHeight;
+        camera.left = -viewSize * aspect / 2;
+        camera.right = viewSize * aspect / 2;
+        camera.top = viewSize / 2;
+        camera.bottom = -viewSize / 2;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    window.addEventListener('click', onMouseClick);
+</script>
+</body>
+</html>

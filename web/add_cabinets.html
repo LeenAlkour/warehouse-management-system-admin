@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <title>نظام إدارة المخازن ثلاثي الأبعاد</title>
+    <style>
+        /* أنماط CSS الموجودة سابقًا */
+        :root {
+            --primary-color: #007E8D;
+            --primary-light: #2a9dac;
+            --primary-dark: #005f6b;
+            --secondary-color: #FF6B35;
+            --accent-color: #00B4D8;
+            --light-bg: #f8f9fa;
+            --dark-text: #343a40;
+            --light-text: #f8f9fa;
+            --border-color: #dee2e6;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --shadow: 0 4px 12px rgba(0,0,0,0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            colorf: var(--dark-text);
+            direction: rtl;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #buttonsContainer {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+        }
+
+        #sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        button {
+            width: 100%;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        #goToNextPageBtn {
+            background: linear-gradient(to right, var(--primary-color), var(--primary-light));
+            margin-top: 15px;
+        }
+
+        #goToNextPageBtn:hover {
+            background: linear-gradient(to right, var(--primary-light), var(--accent-color));
+        }
+
+        #message {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px 25px;
+            border-radius: 10px;
+            display: none;
+            z-index: 100;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--primary-color);
+            font-weight: 500;
+            color: var(--dark-text);
+            max-width: 400px;
+        }
+
+        #sidebar {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.97);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            max-height: 90vh;
+            overflow-y: auto;
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            min-height: 200px;
+            box-shadow: var(--shadow);
+            z-index: 100;
+        }
+
+        #sidebar h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+         .area-property {
+            margin: 12px 0;
+            padding: 8px;
+            background-color: rgba(0, 126, 141, 0.05);
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+
+        .area-property strong {
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+        .library-form, .shelf-form {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .library-form label, .shelf-form label {
+            font-weight: 600;
+            color: var(--primary-dark);
+            margin-bottom: 5px;
+        }
+        .zone-details-container {
+            margin-bottom: 20px;
+        }
+
+        .zone-property {
+            margin: 12px 0;
+            padding: 10px;
+            background-color: rgba(0, 126, 141, 0.05);
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95rem;
+            border-right: 3px solid var(--primary-color);
+        }
+
+        .zone-property strong {
+            color: var(--primary-dark);
+            font-weight: 600;
+            min-width: 120px;
+        }
+
+        .zone-property span {
+            text-align: left;
+            color: var(--dark-text);
+            flex: 1;
+        }
+
+        .zone-conditions {
+            background-color: rgba(255, 107, 53, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .zone-conditions h4 {
+            margin-top: 0;
+            color: var(--secondary-color);
+            font-size: 1.1rem;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed var(--border-color);
+        }
+
+        .color-indicator {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-left: 10px;
+            vertical-align: middle;
+            border: 1px solid var(--border-color);
+        }
+
+        /* حالة خاصة للمناطق التي تحتوي على مكتبة */
+        .zone-has-library .zone-property {
+            background-color: rgba(220, 53, 69, 0.05);
+            border-right: 3px solid var(--danger-color);
+        }
+
+        .zone-has-library .zone-property strong {
+            color: var(--danger-color);
+        }
+        .library-form input, .shelf-form input {
+            padding: 10px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: var(--transition);
+        }
+
+        .library-form input:focus, .shelf-form input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(0, 126, 141, 0.2);
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 3px 5px rgba(0,0,0,0.1);
+            background: linear-gradient(to right, var(--primary-dark), var(--primary-color));
+            color: white;
+            margin: 5px 0;
+            width: 100%;
+            text-align: center;
+        }
+
+        button:hover {
+            background: linear-gradient(to right, var(--primary-color), var(--primary-light));
+            transform: translateY(-2px);
+            box-shadow: 0 5px 7px rgba(0,0,0,0.15);
+        }
+
+        #backBtn, #backBtnShelfDetails, #deleteLibraryBtn, #closeDetailsBtn {
+            background: linear-gradient(to right, var(--danger-color), #e53935);
+        }
+
+        #backBtn:hover, #backBtnShelfDetails:hover, #deleteLibraryBtn:hover, #closeDetailsBtn:hover {
+            background: linear-gradient(to right, var(--danger-color), #e53935);
+        }
+
+        .shelves-container {
+            margin-top: 20px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 15px;
+        }
+
+        .shelf-fields {
+            background: var(--light-bg);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .shelf-fields h4 {
+            margin-top: 0;
+            color: var(--primary-dark);
+            font-size: 1.1rem;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed var(--border-color);
+        }
+
+        .levels-display {
+            background-color: rgba(0, 126, 141, 0.1);
+            padding: 10px;
+            border-radius: 6px;
+            margin: 8px 0;
+            border: 1px solid var(--border-color);
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+
+        .default-settings {
+            background-color: rgba(0, 180, 216, 0.05);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .default-settings h4 {
+            margin-top: 0;
+            color: var(--primary-dark);
+            font-size: 1.1rem;
+        }
+
+        #areaDetailsSidebar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 350px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.97);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            z-index: 100;
+            display: none;
+            resize: both;
+            overflow: auto;
+            min-width: 300px;
+            min-height: 250px;
+        }
+
+        #areaDetailsContent {
+            margin-bottom: 20px;
+        }
+
+        #areaDetailsSidebar h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            font-size: 1.3rem;
+        }
+
+        .area-property {
+            margin: 12px 0;
+            padding: 10px;
+            background-color: rgba(0, 126, 141, 0.05);
+            border-radius: 8px;
+            display: flex;
+            font-size: 0.95rem;
+        }
+
+        .area-property strong {
+            color: var(--primary-dark);
+            min-width: 120px;
+            font-weight: 600;
+        }
+
+        .shelf-form-in-details {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .shelf-form-in-details label {
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+
+        .shelf-form-in-details input {
+            padding: 10px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        @media (max-width: 768px) {
+            #sidebar, #areaDetailsSidebar {
+                width: 300px;
+                padding: 15px;
+            }
+        }
+
+        #goToNextPageBtn {
+            background: linear-gradient(to right, var(--primary-color), var(--primary-color));
+            margin-top: 15px;
+        }
+
+        #goToNextPageBtn:hover {
+            background: linear-gradient(to right, var(--primary-color), var(--primary-color));
+        }
+
+        @media (max-width: 480px) {
+            #sidebar, #areaDetailsSidebar {
+                width: 280px;
+                padding: 12px;
+                top: 10px;
+                right: 10px;
+            }
+        }
+         .area-property {
+            margin: 12px 0;
+            padding: 8px;
+            background-color: rgba(0, 126, 141, 0.05);
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+
+        .area-property strong {
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+        /* تنسيق جديد للمناطق */
+        .zone-info {
+            background-color: rgba(0, 126, 141, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .zone-info h4 {
+            margin-top: 0;
+            color: var(--primary-dark);
+            font-size: 1.1rem;
+            padding-bottom: 8px;
+            border-bottom: 1px dashed var(--border-color);
+        }
+
+        .zone-property {
+            margin: 8px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .zone-property strong {
+            color: var(--primary-dark);
+        }
+
+        /* حالة التحديد */
+        .selecting-mode #addLibraryBtn,
+        .selecting-mode #goToNextPageBtn {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        .selecting-mode #sidebar::before {
+            content: "وضع الاختيار: اضغط على المربعات لتحديدها";
+            display: block;
+            background-color: var(--primary-color);
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* رسالة الخطأ للمناطق المحتوية على مكتبة */
+        .zone-has-library {
+            background-color: rgba(220, 53, 69, 0.1);
+            border-left: 4px solid var(--danger-color);
+        }
+
+        /* تنسيقات جديدة لعرض معلومات المكتبة */
+        .library-details-container {
+            margin-bottom: 20px;
+        }
+
+        .library-property {
+            margin: 12px 0;
+            padding: 10px;
+            background-color: rgba(0, 126, 141, 0.1);
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95rem;
+            border-right: 3px solid var(--primary-color);
+        }
+
+        .library-property strong {
+            color: var(--primary-dark);
+            font-weight: 600;
+            min-width: 120px;
+        }
+
+        .shelf-list {
+            margin-top: 15px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 15px;
+        }
+
+        .shelf-item {
+            background-color: rgba(0, 180, 216, 0.05);
+            padding: 10px;
+            border-radius: 6px;
+            margin: 8px 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .shelf-item-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--primary-dark);
+        }
+
+        .shelf-property {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin: 3px 0;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.min.js"></script>
+</head>
+<body>
+<!-- شريط عرض تفاصيل المنطقة على اليسار -->
+<div id="areaDetailsSidebar">
+    <h3 id="detailsTitle">تفاصيل المنطقة</h3>
+    <div id="areaDetailsContent"></div>
+    <div id="shelfFormInDetails" class="shelf-form-in-details">
+        <label for="shelfCodeDetails">كود الرف:</label>
+        <input type="text" id="shelfCodeDetails" placeholder="مثال: SHELF-B7-5">
+        <label for="cabinetIdDetails">معرف المكتبة:</label>
+        <input type="number" id="cabinetIdDetails" placeholder="أدخل معرف المكتبة" readonly>
+        <label for="currentWeightDetails">الوزن الحالي (كجم):</label>
+        <input type="number" step="0.1" id="currentWeightDetails" placeholder="أدخل الوزن الحالي" value="0">
+        <label for="currentLengthDetails">الطول الحالي (سم):</label>
+        <input type="number" step="0.1" id="currentLengthDetails" placeholder="أدخل الطول الحالي" value="0">
+        <label for="levelsDetails">مستوى الرف:</label>
+        <input type="number" id="levelsDetails" placeholder=" ">
+        <button id="confirmShelfBtnDetails">تأكيد</button>
+        <button id="backBtnShelfDetails">رجوع</button>
+    </div>
+    <button id="deleteLibraryBtn" style="display:none;">حذف المكتبة</button>
+    <button id="closeDetailsBtn">إغلاق</button>
+</div>
+
+<!-- الشريط الجانبي الأيمن -->
+<div id="sidebar">
+    <h3>نظام إدارة مستودع</h3>
+    <div id="buttonsContainer">
+        <button id="addLibraryBtn">إضافة مكتبة</button>
+        <button id="goToNextPageBtn">حفظ التصميم</button>
+    </div>
+
+    <div id="libraryForm" class="library-form">
+        <label for="libraryCode">كود المكتبة:</label>
+        <input type="text" id="libraryCode" placeholder="مثال: CAB-002">
+
+        <label for="libraryWidth">العرض (م):</label>
+        <input type="number" id="libraryWidth" placeholder="أدخل العرض">
+
+        <label for="libraryLength">الطول (م):</label>
+        <input type="number" id="libraryLength" placeholder="أدخل الطول">
+
+        <label for="libraryHeight">الارتفاع (م):</label>
+        <input type="number" id="libraryHeight" placeholder="أدخل الارتفاع">
+
+        <div class="default-settings">
+            <h4>قياسات الأرفف</h4>
+            <label for="shelfDefaultHeight">ارتفاع للأرفف (سم):</label>
+            <input type="number" id="shelfDefaultHeight" placeholder="أدخل الارتفاع " value="50">
+
+            <label for="shelfDefaultMaxWeight">الوزن الأقصى للأرفف (كجم):</label>
+            <input type="number" id="shelfDefaultMaxWeight" placeholder="أدخل الوزن الأقصى" value="120">
+
+            <label for="shelfDefaultMaxLength">الطول الأقصى للأرفف (سم):</label>
+            <input type="number" id="shelfDefaultMaxLength" placeholder="أدخل الطول الأقصى" value="120">
+        </div>
+
+        <label for="shelvesCount">عدد الأرفف:</label>
+        <input type="number" id="shelvesCount" placeholder="أدخل عدد الأرفف" min="1" onchange="generateShelfFields()">
+
+        <!-- حاوية حقول الرفوف الديناميكية -->
+        <div id="shelvesContainer" class="shelves-container"></div>
+
+        <button id="confirmLibraryBtn">تأكيد</button>
+        <button id="cancelSelectionBtn">إلغاء الاختيار</button>
+    </div>
+
+    <div id="message"></div>
+</div>
+
+<script>
+    // متغيرات جديدة للمناطق والألوان
+    const availableColors = [
+        0xff6b35, 0x00b4d8, 0x2a9d8c, 0xe9c46a, 0xf4a261,
+        0x2a9dac, 0x8ac926, 0x1982c4, 0x6a4c93, 0xffca3a
+    ];
+    let colorIndex = 0;
+    const areaColors = {};
+    let zones = []; // المناطق المسترجعة من API
+    let isSelectingMode = false; // وضع اختيار المربعات للمكتبة
+
+    // دالة إنشاء حقول الأرفف
+    function generateShelfFields() {
+        const shelvesCount = parseInt(document.getElementById('shelvesCount').value);
+        const shelvesContainer = document.getElementById('shelvesContainer');
+
+        shelvesContainer.innerHTML = '';
+
+        if (isNaN(shelvesCount) || shelvesCount <= 0) {
+            return;
+        }
+
+        for (let i = 1; i <= shelvesCount; i++) {
+            const shelfFields = document.createElement('div');
+            shelfFields.className = 'shelf-fields';
+            shelfFields.innerHTML = `
+                <h4>الرف ${i}</h4>
+                <label for="shelfCode_${i}">كود الرف:</label>
+                <input type="text" id="shelfCode_${i}" placeholder="مثال: SH-A011-0${i}" required>
+
+                <label for="currentWeight_${i}">الوزن الحالي (كجم):</label>
+                <input type="number" id="currentWeight_${i}" placeholder="أدخل الوزن الحالي" step="1" value="0">
+
+                <label for="currentLength_${i}">الطول الحالي (سم):</label>
+                <input type="number" id="currentLength_${i}" placeholder="أدخل الطول الحالي" step="1" value="0">
+
+                <label>عدد المستويات:</label>
+                <div class="levels-display">${i}</div>
+                <input type="hidden" id="shelfLevels_${i}" value="${i}">
+            `;
+
+            shelvesContainer.appendChild(shelfFields);
+        }
+    }
+
+    // دالة عرض الرسائل
+    function showMessage(text, success = false) {
+        const msg = document.getElementById('message');
+        msg.textContent = text;
+        msg.style.display = 'block';
+        msg.style.color = success ? "var(--success-color)" : "var(--danger-color)";
+        setTimeout(() => {
+            msg.style.display = 'none';
+        }, 3000);
+    }
+
+    // تهيئة العناصر والمتغيرات
+    const buttonsContainer = document.getElementById('buttonsContainer');
+    const libraryForm = document.getElementById('libraryForm');
+
+    // تهيئة المشهد ثلاثي الأبعاد
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xFFEFEFEF);
+
+    const aspect = window.innerWidth / window.innerHeight;
+    const viewSize = 20;
+    const camera = new THREE.OrthographicCamera(
+        -viewSize * aspect / 2,
+        viewSize * aspect / 2,
+        viewSize / 2,
+        -viewSize / 2,
+       0.1,
+        1000
+    );
+    camera.position.set(100, 100, 100);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.25;
+    controls.minDistance = 1;
+    controls.maxDistance = 100;
+    controls.enablePan = false;
+    controls.enableZoom = true;
+    controls.enableRotate = true;
+    controls.minPolarAngle = Math.PI / 6;
+    controls.maxPolarAngle = 3 * Math.PI / 6;
+
+    const squareSize = 1;
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    const coloredSquares = JSON.parse(localStorage.getItem("coloredSquares")) || [];
+    let areas = [];
+    const squaresMap = new Map();
+    let selectedSquares = [];
+    let models = [];
+    let selectedLibrary = null;
+
+    // إنشاء المربعات الأولية
+    coloredSquares.forEach(square => {
+        const geometry = new THREE.PlaneGeometry(squareSize, squareSize);
+        const material = new THREE.MeshBasicMaterial({
+            color: 0xfe0e0e0,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.5
+        });
+        const plane = new THREE.Mesh(geometry, material);
+        plane.rotation.x = -Math.PI / 2;
+        plane.position.set(square.x, 0, square.z);
+
+        plane.userData = {
+            baseColor: material.color.clone(),
+            areaName: null,
+            selected: false,
+            coords: { x: square.x, z: square.z },
+            id: square.id,
+            zoneId: null, // إضافة معرف المنطقة
+            isColored: false, // هل المربع ملون من منطقة
+            hasLibrary: false // هل المنطقة تحتوي على مكتبة
+        };
+
+        scene.add(plane);
+
+        const edges = new THREE.EdgesGeometry(geometry);
+        const lineMaterial = new THREE.LineBasicMaterial({ color: 0x000000, linewidth: 1 });
+        const line = new THREE.LineSegments(edges, lineMaterial);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(square.x, 0.01, square.z);
+        scene.add(line);
+
+        squaresMap.set(`${square.x},${square.z}`, plane);
+    });
+
+    // تهيئة عناصر واجهة المستخدم
+    const areaDetailsSidebar = document.getElementById('areaDetailsSidebar');
+    const areaDetailsContent = document.getElementById('areaDetailsContent');
+    const closeDetailsBtn = document.getElementById('closeDetailsBtn');
+    const shelfFormInDetails = document.getElementById('shelfFormInDetails');
+    const backBtnShelfDetails = document.getElementById('backBtnShelfDetails');
+    const deleteLibraryBtn = document.getElementById('deleteLibraryBtn');
+    const detailsTitle = document.getElementById('detailsTitle');
+
+    // إضافة مستمعي الأحداث
+    closeDetailsBtn.addEventListener('click', () => {
+        areaDetailsSidebar.style.display = 'none';
+    });
+
+    deleteLibraryBtn.addEventListener('click', async () => {
+        if (!selectedLibrary) {
+            showMessage("لم يتم تحديد مكتبة للحذف");
+            return;
+        }
+
+        if (confirm(`هل أنت متأكد من حذف المكتبة "${selectedLibrary.name}"؟`)) {
+            try {
+                await deleteLibraryFromApi(selectedLibrary.id);
+
+                areas = areas.filter(a => a.id !== selectedLibrary.id);
+                renderAreas();
+                areaDetailsSidebar.style.display = 'none';
+                selectedLibrary = null;
+
+                showMessage(`تم حذف المكتبة بنجاح`, true);
+            } catch (error) {
+                console.error('فشل حذف المكتبة:', error);
+                showMessage("حدث خطأ أثناء حذف المكتبة");
+            }
+        }
+    });
+
+    // دالة الحفظ في API
+    async function getStatusFromApi() {
+        try {
+            const response = await fetch(`http://192.168.1.21:8000/api/warehouse-design/status/complete`, {
+                method: 'GET',
+            });
+
+            if (!response.ok) {
+                throw new Error(`خطأ في الحفظ: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            console.log('تم حفظ التصميم بنجاح:', data);
+            showMessage("✅ تم حفظ التصميم بنجاح", true);
+            return data;
+        } catch (error) {
+            showMessage("❌ فشل  حفظ التصميم بنجاح");
+            console.error('فشل  حفظ التصميم بنجاح:', error);
+            throw error;
+        }
+    }
+
+    // دالة حذف المكتبة من API
+    async function deleteLibraryFromApi(libraryId) {
+        try {
+            const response = await fetch(`http://192.168.1.21:8000/api/warehouse-design/cabinets/${libraryId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error(`خطأ في الحذف: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            console.log('تم حذف المكتبة بنجاح:', data);
+            showMessage("✅ تم حذف المكتبة بنجاح", true);
+            return data;
+        } catch (error) {
+            showMessage("❌ فشل حذف المكتبة");
+            console.error('فشل حذف المكتبة:', error);
+            throw error;
+        }
+    }
+
+    // الانتقال للصفحة التالية
+    const goToNextPageBtn = document.getElementById('goToNextPageBtn');
+    goToNextPageBtn.addEventListener('click', async () => {
+      await getStatusFromApi();
+        window.location.href = 'show.html';
+    });
+
+    backBtnShelfDetails.addEventListener('click', () => {
+        shelfFormInDetails.style.display = 'none';
+        areaDetailsContent.style.display = 'block';
+        closeDetailsBtn.style.display = 'block';
+        deleteLibraryBtn.style.display = 'block';
+
+        document.getElementById('shelfCodeDetails').value = "";
+        document.getElementById('cabinetIdDetails').value = "";
+        document.getElementById('currentWeightDetails').value = "0";
+        document.getElementById('currentLengthDetails').value = "0";
+        document.getElementById('levelsDetails').value = "";
+    });
+
+    // حساب الأبعاد
+    function calculateDimensions(selectedSquares) {
+        if (selectedSquares.length === 0) {
+            return { width: 0, length: 0 };
+        }
+
+        const xCoords = selectedSquares.map(sq => sq.userData.coords.x);
+        const zCoords = selectedSquares.map(sq => sq.userData.coords.z);
+
+        const minX = Math.min(...xCoords);
+        const maxX = Math.max(...xCoords);
+        const minZ = Math.min(...zCoords);
+        const maxZ = Math.max(...zCoords);
+
+        const width = (maxX - minX + squareSize);
+        const length = (maxZ - minZ + squareSize);
+
+        return { width, length };
+    }
+
+    // دالة جلب المناطق من API
+    async function fetchZonesFromApi() {
+        try {
+            const response = await fetch('http://192.168.1.21:8000/api/warehouse-design/zones', {
+                method: 'GET',
+                headers: {
+                    'Content-Type': 'application/json',
+                   }
+            });
+
+            if (!response.ok) {
+                throw new Error(`خطأ في جلب المناطق: ${response.statusText}`);
+            }
+
+            const zonesData = await response.json();
+            console.log('المناطق المسترجعة:', zonesData);
+            return zonesData;
+        } catch (error) {
+            console.error('فشل جلب المناطق:', error);
+            showMessage("❌ فشل جلب المناطق من الخادم");
+            return [];
+        }
+    }
+
+    // دالة تلوين المناطق
+    function colorZones(zonesData) {
+        zones = zonesData;
+
+        zones.forEach(zone => {
+            if (!areaColors[zone.id]) {
+                areaColors[zone.id] = availableColors[colorIndex % availableColors.length];
+                colorIndex++;
+            }
+
+            const zoneColor = areaColors[zone.id];
+
+            zone.coordinates.forEach(coord => {
+                const x = parseFloat(coord.x).toFixed(1);
+                const z = parseFloat(coord.z).toFixed(1);
+                const square = squaresMap.get(`${x},${z}`);
+
+                if (square) {
+                    square.userData.zoneId = zone.id;
+                    square.userData.isColored = true;
+                    square.userData.type = zone.type; // حفظ نوع المنطقة
+                    square.material.color.setHex(zoneColor);
+                    square.userData.baseColor.setHex(zoneColor);
+
+                    // التحقق مما إذا كانت المنطقة تحتوي على مكتبة
+
+                }
+            });
+        });
+    }
+
+    // التعامل مع النقرات
+    function onMouseClick(event) {
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+
+        const modelIntersects = raycaster.intersectObjects(models, true);
+        if (modelIntersects.length > 0) {
+            if (shelfFormInDetails.style.display === 'flex') {
+                shelfFormInDetails.style.display = 'none';
+                areaDetailsContent.style.display = 'block';
+                closeDetailsBtn.style.display = 'block';
+                deleteLibraryBtn.style.display = 'block';
+                showMessage("تم إغلاق نموذج إضافة الرف لعرض تفاصيل المكتبة", true);
+                setTimeout(() => {
+                    const msg = document.getElementById('message');
+                    msg.style.display = 'none';
+                }, 2000);
+            }
+
+            let model = modelIntersects[0].object;
+            while (model.parent && model.parent !== scene) {
+                model = model.parent;
+            }
+
+            const area = model.userData.area;
+            if (area) {
+                showAreaDetails(area);
+                if (area.name.includes("مكتبة")) {
+                    selectedLibrary = area;
+                    deleteLibraryBtn.style.display = 'block';
+                } else {
+                    deleteLibraryBtn.style.display = 'none';
+                }
+                return;
+            }
+        }
+
+        const intersects = raycaster.intersectObjects(Array.from(squaresMap.values()));
+
+        if (intersects.length > 0) {
+            const sq = intersects[0].object;
+
+            // إذا كنا في وضع الاختيار (إضافة مكتبة)
+            if (isSelectingMode) {
+                // التحقق مما إذا كان المربع ملوناً (ينتمي لمنطقة)
+                if (!sq.userData.isColored) {
+                    showMessage("❌ يمكن اختيار المربعات الملونة فقط", false);
+                    return;
+                }
+
+                // التحقق مما إذا كانت المنطقة من نوع التخزين
+                if (sq.userData.type !== "storage") {
+                    showMessage("❌ يمكن اختيار منطقة تخزين فقط", false);
+                    return;
+                }
+
+                // التحقق مما إذا كانت المنطقة تحتوي على مكتبة بالفعل
+                if (sq.userData.hasLibrary) {
+                    showMessage("❌ المنطقة تحتوي على مكتبة بالفعل", false);
+                    return;
+                }
+
+                // تغيير حالة الاختيار مع التغميق
+                if (!sq.userData.selected) {
+                    sq.userData.selected = true;
+                    // تغميق اللون عند الاختيار
+                    const currentColor = new THREE.Color().setHex(sq.userData.baseColor.getHex());
+                    currentColor.multiplyScalar(0.6); // تظليل اللون
+                    sq.material.color.copy(currentColor);
+                    selectedSquares.push(sq);
+                } else {
+                    sq.userData.selected = false;
+                    // إعادة اللون الأصلي
+                    sq.material.color.copy(sq.userData.baseColor);
+                    selectedSquares = selectedSquares.filter(s => s !== sq);
+                }
+
+                if (selectedSquares.length > 0) {
+                    const dimensions = calculateDimensions(selectedSquares);
+                    document.getElementById('libraryWidth').value = dimensions.width;
+                    document.getElementById('libraryLength').value = dimensions.length;
+                }
+
+                const msg = document.getElementById('message');
+                msg.style.display = 'none';
+                return;
+            }
+
+            // إذا لم نكن في وضع الاختيار، عرض معلومات المنطقة
+            if (sq.userData.zoneId) {
+                const zone = zones.find(z => z.id === sq.userData.zoneId);
+                if (zone) {
+                    showZoneDetails(zone);
+                    return;
+                }
+            }
+
+            // إذا كان المربع ينتمي لمكتبة، عرض معلومات المكتبة
+            if (sq.userData.areaName) {
+                if (shelfFormInDetails.style.display === 'flex') {
+                    shelfFormInDetails.style.display = 'none';
+                    areaDetailsContent.style.display = 'block';
+                    closeDetailsBtn.style.display = 'block';
+                    deleteLibraryBtn.style.display = 'block';
+                    showMessage("تم إغلاق نموذج إضافة الرف لعرض تفاصيل المكتبة", true);
+                    setTimeout(() => {
+                        const msg = document.getElementById('message');
+                        msg.style.display = 'none';
+                    }, 2000);
+                }
+
+                const area = areas.find(a => a.name === sq.userData.areaName);
+                if (area) {
+                    showAreaDetails(area);
+                    if (area.name.includes("مكتبة")) {
+                        selectedLibrary = area;
+                        deleteLibraryBtn.style.display = 'block';
+                    } else {
+                        deleteLibraryBtn.style.display = 'none';
+                    }
+                    return;
+                }
+            }
+        }
+    }
+
+    // إضافة مستمع النقرات
+    window.addEventListener('click', onMouseClick);
+
+    // إلغاء الاختيار
+    document.getElementById('cancelSelectionBtn').addEventListener('click', () => {
+        selectedSquares.forEach(sq => {
+            sq.userData.selected = false;
+            sq.material.color.copy(sq.userData.baseColor);
+        });
+        selectedSquares = [];
+
+        document.getElementById('libraryCode').value = "";
+        document.getElementById('libraryWidth').value = "";
+        document.getElementById('libraryLength').value = "";
+        document.getElementById('libraryHeight').value = "";
+        document.getElementById('shelvesCount').value = "";
+        document.getElementById('shelfDefaultHeight').value = "50";
+        document.getElementById('shelfDefaultMaxWeight').value = "120";
+        document.getElementById('shelfDefaultMaxLength').value = "120";
+        document.getElementById('shelvesContainer').innerHTML = '';
+
+        libraryForm.style.display = 'none';
+        buttonsContainer.style.display = 'flex';
+        document.body.classList.remove('selecting-mode');
+        isSelectingMode = false;
+
+        showMessage("تم إلغاء عملية الاختيار", true);
+    });
+
+    // عرض تفاصيل المنطقة
+    function showZoneDetails(zone) {
+        // إعادة العنوان إلى "تفاصيل المنطقة" عند عرض منطقة
+        detailsTitle.textContent = "تفاصيل المنطقة";
+
+        // إنشاء عنصر اللون للمنطقة
+        const zoneColor = areaColors[zone.id] || 0x007E8D;
+        const colorHex = '#' + zoneColor.toString(16).padStart(6, '0');
+
+        let html = `
+            <div class="zone-details-container ${zone.has_library ? 'zone-has-library' : ''}">
+                <div class="area-property">
+                    <strong>اسم المنطقة:</strong>
+                    <span>${zone.name || 'غير محدد'}</span>
+                </div>
+                <div class="area-property">
+                    <strong>نوع المنطقة:</strong>
+                    <span>${getAreaTypeName(zone.type)}</span>
+                </div>
+                <div class="area-property">
+                    <strong>الحالة:</strong>
+                    <span>${zone.has_library ? 'تحتوي على مكتبة' : 'خالية'}</span>
+                </div>
+                <div class="area-property">
+                    <strong>اللون:</strong>
+                    <span>${colorHex} <span class="color-indicator" style="background-color: ${colorHex};"></span></span>
+                </div>
+                <div class="area-property">
+                    <strong>المساحة:</strong>
+                    <span>${zone.squares ? zone.squares.length : zone.coordinates.length} متر مربع</span>
+                </div>
+        `;
+
+        // إضافة معلومات إضافية لمناطق التخزين
+        if (zone.type === 'storage') {
+            html += `
+                <div class="area-property">
+                    <strong>درجة الحرارة:</strong>
+                    <span>${zone.min_temperature || 0}° - ${zone.max_temperature || 0}°</span>
+                </div>
+                <div class="area-property">
+                    <strong>الرطوبة:</strong>
+                    <span>${zone.humidity_min || 0}% - ${zone.humidity_max || 0}%</span>
+                </div>
+                <div class="area-property">
+                    <strong>تهوية:</strong>
+                    <span>${zone.is_ventilated ? 'نعم' : 'لا'}</span>
+                </div>
+                <div class="area-property">
+                    <strong>مظلل:</strong>
+                    <span>${zone.is_shaded ? 'نعم' : 'لا'}</span>
+                </div>
+                <div class="area-property">
+                    <strong>مظلم:</strong>
+                    <span>${zone.is_dark ? 'نعم' : 'لا'}</span>
+                </div>
+            `;
+        }
+
+        html += `</div>`;
+
+        areaDetailsContent.innerHTML = html;
+        areaDetailsSidebar.style.display = 'block';
+        deleteLibraryBtn.style.display = 'none';
+        closeDetailsBtn.style.display = 'block';
+        shelfFormInDetails.style.display = 'none';
+    }
+
+    // دالة عرض تفاصيل المكتبة
+    function showAreaDetails(area) {
+        // تغيير العنوان إلى "تفاصيل المكتبة"
+        detailsTitle.textContent = "تفاصيل المكتبة";
+
+        let html = `
+            <div class="library-details-container">
+                <div class="library-property">
+                    <strong>اسم المكتبة:</strong>
+                    <span>${area.name || 'غير محدد'}</span>
+                </div>
+                <div class="library-property">
+                    <strong>كود المكتبة:</strong>
+                    <span>${area.code || 'غير محدد'}</span>
+                </div>
+                <div class="library-property">
+                    <strong>العرض:</strong>
+                    <span>${area.width || 0} م</span>
+                </div>
+                <div class 'library-property'>
+                    <strong>الطول:</strong>
+                    <span>${area.length || 0} م</span>
+                </div>
+                <div class="library-property">
+                    <strong>الارتفاع:</strong>
+                    <span>${area.height || 0} م</span>
+                </div>
+                <div class="library-property">
+                    <strong>عدد الأرفف:</strong>
+                    <span>${area.shelves_count || 0}</span>
+                </div>
+        `;
+
+        // إضافة قائمة الأرفف إذا كانت موجودة
+        if (area.shelves && area.shelves.length > 0) {
+            html += `
+                <div class="shelf-list">
+                    <h4>الأرفف</h4>
+            `;
+
+            area.shelves.forEach(shelf => {
+                html += `
+                    <div class="shelf-item">
+                        <div class="shelf-item-header">
+                            <span>${shelf.code || 'بدون كود'}</span>
+                            <span>المستوى: ${shelf.levels || 1}</span>
+                        </div>
+                        <div class="shelf-property">
+                            <span>الوزن الحالي:</span>
+                            <span>${shelf.current_weight || 0} كجم</span>
+                        </div>
+                        <div class="shelf-property">
+                            <span>الطول الحالي:</span>
+                            <span>${shelf.current_length || 0} سم</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+        }
+
+        html += `</div>`;
+
+        areaDetailsContent.innerHTML = html;
+        areaDetailsSidebar.style.display = 'block';
+
+        // إذا كانت هذه مكتبة، عرض زر الحذف
+        if (area.name.includes("مكتبة")) {
+            deleteLibraryBtn.style.display = 'block';
+            document.getElementById('cabinetIdDetails').value = area.id;
+        } else {
+            deleteLibraryBtn.style.display = 'none';
+        }
+
+        closeDetailsBtn.style.display = 'block';
+        shelfFormInDetails.style.display = 'none';
+    }
+
+    // إضافة المكتبة
+    document.getElementById('addLibraryBtn').addEventListener('click', () => {
+        buttonsContainer.style.display = 'none';
+        libraryForm.style.display = 'flex';
+        selectedLibrary = null;
+        isSelectingMode = true;
+        document.body.classList.add('selecting-mode');
+        showMessage("✅ تم تفعيل وضع الاختيار. اضغط على المربعات الملونة (التي لا تحتوي على مكتبة) لتحديدها", true);
+    });
+
+    // تأكيد إضافة المكتبة
+    document.getElementById('confirmLibraryBtn').addEventListener('click', async () => {
+        const libraryCode = document.getElementById('libraryCode').value.trim();
+        const libraryWidth = parseFloat(document.getElementById('libraryWidth').value);
+        const libraryLength = parseFloat(document.getElementById('libraryLength').value);
+        const libraryHeight = parseFloat(document.getElementById('libraryHeight').value);
+        const shelvesCount = parseInt(document.getElementById('shelvesCount').value);
+        const shelfDefaultHeight = parseFloat(document.getElementById('shelfDefaultHeight').value) || 50;
+        const shelfDefaultMaxWeight = parseFloat(document.getElementById('shelfDefaultMaxWeight').value) || 120;
+        const shelfDefaultMaxLength = parseFloat(document.getElementById('shelfDefaultMaxLength').value) || 120;
+
+        if (selectedSquares.length === 0) {
+            showMessage("يرجى اختيار مربعات لتشكيل المنطقة أولاً");
+            return;
+        }
+
+        if (!libraryCode) {
+            showMessage("يرجى إدخال كود المكتبة");
+            return;
+        }
+        if (isNaN(libraryWidth) || libraryWidth <= 0) {
+            showMessage("يرجى إدخال عرض صحيح");
+            return;
+        }
+        if (isNaN(libraryLength) || libraryLength <= 0) {
+            showMessage("يرجى إدخال طول صحيح");
+            return;
+        }
+        if (isNaN(libraryHeight) || libraryHeight <= 0) {
+            showMessage("يرجى إدخال ارتفاع صحيح");
+            return;
+        }
+        if (isNaN(shelvesCount) || shelvesCount <= 0) {
+            showMessage("يرجى إدخال عدد أرفف صحيح");
+            return;
+        }
+
+        const shelves = [];
+        for (let i = 1; i <= shelvesCount; i++) {
+            const shelfCode = document.getElementById(`shelfCode_${i}`).value.trim();
+            const currentWeight = parseFloat(document.getElementById(`currentWeight_${i}`).value) || 0;
+            const currentLength = parseFloat(document.getElementById(`currentLength_${i}`).value) || 0;
+            const levels = i;
+
+            if (!shelfCode) {
+                showMessage(`يرجى إدخال كود الرف ${i}`);
+                return;
+            }
+
+            shelves.push({
+                code: shelfCode,
+                current_weight: currentWeight,
+                current_length: currentLength,
+                levels: levels
+            });
+        }
+
+        const squaresCoords = selectedSquares.map(sq => ({
+            x: sq.userData.coords.x,
+            z: sq.userData.coords.z,
+            id: sq.userData.id
+        }));
+
+        const areaToSave = {
+            name: "مكتبة - " + libraryCode,
+            code: libraryCode,
+            width: libraryWidth,
+            length: libraryLength,
+            height: libraryHeight,
+            shelves_count: shelvesCount,
+            shelf_defaults: {
+                height: shelfDefaultHeight,
+                max_weight: shelfDefaultMaxWeight,
+                max_length: shelfDefaultMaxLength
+            },
+            shelves: shelves,
+            squares: squaresCoords
+        };
+
+        try {
+            const responseData = await sendAreaToApi(areaToSave);
+            const savedArea = {
+                ...areaToSave,
+                id: responseData
+            };
+
+            areas.push(savedArea);
+            renderAreas();
+
+            // تحديث حالة المنطقة لتظهر أنها تحتوي على مكتبة الآن
+            const zoneId = selectedSquares[0].userData.zoneId;
+            if (zoneId) {
+                const zone = zones.find(z => z.id === zoneId);
+                if (zone) {
+                    zone.has_library = true;
+
+                    // تحديث جميع مربعات هذه المنطقة
+                    zone.coordinates.forEach(coord => {
+                        const x = parseFloat(coord.x).toFixed(1);
+                        const z = parseFloat(coord.z).toFixed(1);
+                        const square = squaresMap.get(`${x},${z}`);
+
+                    });
+                }
+            }
+
+            // الحفاظ على لون المربعات الأصلي بعد إضافة المكتبة
+            selectedSquares.forEach(sq => {
+                sq.userData.selected = false;
+                sq.userData.areaName = "مكتبة - " + libraryCode;
+                // إعادة اللون الأصلي بدلاً من تغييره إلى اللون الرمادي
+                sq.material.color.copy(sq.userData.baseColor);
+            });
+
+            selectedSquares = [];
+            document.getElementById('libraryCode').value = "";
+            document.getElementById('libraryWidth').value = "";
+            document.getElementById('libraryLength').value = "";
+            document.getElementById('libraryHeight').value = "";
+            document.getElementById('shelvesCount').value = "";
+            document.getElementById('shelfDefaultHeight').value = "50";
+            document.getElementById('shelfDefaultMaxWeight').value = "120";
+            document.getElementById('shelfDefaultMaxLength').value = "120";
+            document.getElementById('shelvesContainer').innerHTML = '';
+
+            libraryForm.style.display = 'none';
+            buttonsContainer.style.display = 'flex';
+            document.body.classList.remove('selecting-mode');
+            isSelectingMode = false;
+
+            showMessage(`✅ تم إضافة المكتبة "${libraryCode}" بنجاح`, true);
+        } catch (error) {
+            console.error('فشل إرسال المنطقة إلى الخادم:', error);
+            showMessage("حدث خطأ أثناء إرسال البيانات");
+        }
+    });
+
+    // تأكيد إضافة الرف
+    document.getElementById('confirmShelfBtnDetails').addEventListener('click', async () => {
+        const shelfCode = document.getElementById('shelfCodeDetails').value.trim();
+        const cabinetId = parseInt(document.getElementById('cabinetIdDetails').value);
+        const currentWeight = parseFloat(document.getElementById('currentWeightDetails').value) || 0;
+        const currentLength = parseFloat(document.getElementById('currentLengthDetails').value) || 0;
+        const levels = parseInt(document.getElementById('levelsDetails').value) || 1;
+
+        if (!shelfCode) {
+            showMessage("يرجى إدخال كود الرف");
+            return;
+        }
+        if (isNaN(cabinetId) || cabinetId <= 0) {
+            showMessage("معرف المكتبة غير صحيح");
+            return;
+        }
+
+        const shelfToSave = {
+            code: shelfCode,
+            cabinet_id: cabinetId,
+            current_weight: currentWeight,
+            current_length: currentLength,
+            levels: levels
+        };
+
+        try {
+            await sendShelfToApi(shelfToSave);
+
+            const library = areas.find(a => a.id === cabinetId);
+            if (library) {
+                library.shelves_count = (library.shelves_count || 0) + 1;
+                renderAreas();
+
+                if (selectedLibrary && selectedLibrary.id === cabinetId) {
+                    showAreaDetails(library);
+                }
+            }
+
+            document.getElementById('shelfCodeDetails').value = "";
+            document.getElementById('currentWeightDetails').value = "0";
+            document.getElementById('currentLengthDetails').value = "0";
+            document.getElementById('levelsDetails').value = "";
+
+            shelfFormInDetails.style.display = 'none';
+            areaDetailsContent.style.display = 'block';
+            closeDetailsBtn.style.display = 'block';
+            deleteLibraryBtn.style.display = 'block';
+
+            showMessage(`✅ تم إضافة الرف "${shelfCode}" بنجاح`, true);
+        } catch (error) {
+            console.error('فشل إرسال الرف إلى الخادم:', error);
+            showMessage("حدث خطأ أثناء إرسال الرف");
+        }
+    });
+
+    // الحصول على اسم نوع المنطقة
+    function getAreaTypeName(type) {
+        const types = {
+            'storage': 'تخزين',
+            'loading': 'تحميل',
+            'receiving': 'استلام',
+            'processing': 'معالجة',
+            'aisle': 'ممر'
+        };
+        return types[type] || type;
+    }
+
+    // إرسال المنطقة إلى API
+    async function sendAreaToApi(area) {
+        const bodyData = {
+            code: area.code,
+            width: area.width,
+            length: area.length,
+            height: area.height,
+            coordinate_ids: area.squares.map(sq => sq.id),
+            shelf_defaults: {
+                height: area.shelf_defaults.height,
+                max_weight: area.shelf_defaults.max_weight,
+                max_length: area.shelf_defaults.max_length
+            },
+            shelves: area.shelves.map(shelf => ({
+                code: shelf.code,
+                levels: shelf.levels,
+                current_weight: shelf.current_weight,
+                current_length: shelf.current_length
+            }))
+        };
+
+        try {
+            const response = await fetch('http://192.168.1.21:8000/api/warehouse-design/cabinets-with-shelves', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify(bodyData),
+            });
+
+            if (!response.ok) {
+                throw new Error(`خطأ في الإرسال: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            const cabinetId = data.data.id;
+            showMessage("✅ تم إضافة المكتبة بنجاح", true);
+            return cabinetId;
+        } catch (error) {
+            showMessage("❌ فشل إضافة المكتبة");
+            console.error('فشل إرسال البيانات:', error);
+            throw error;
+        }
+    }
+
+    // إرسال الرف إلى API
+    async function sendShelfToApi(shelf) {
+        const bodyData = {
+            code: shelf.code,
+            cabinet_id: shelf.cabinet_id,
+            current_weight: shelf.current_weight,
+            current_length: shelf.current_length,
+            levels: shelf.levels
+        };
+
+        try {
+            const response = await fetch('http://192.168.1.21:8000/api/warehouse-design/shelves', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(bodyData),
+            });
+
+            if (!response.ok) {
+                throw new Error(`خطأ في الإرسال: ${response.statusText}`);
+            }
+
+            const data = await response.json();
+            showMessage("✅ تم إضافة الرف بنجاح", true);
+            return data;
+        } catch (error) {
+            showMessage("❌ فشل إضافة الرف");
+            console.error('فشل إرسال الرف:', error);
+            throw error;
+        }
+    }
+
+    // إنشاء نموذج المكتبة
+    function createLibraryModel(width, length, height, color, num) {
+        const group = new THREE.Group();
+        const textureLoader = new THREE.TextureLoader();
+        const woodTexture = textureLoader.load('wood4.jpg');
+        const woodMaterial = new THREE.MeshStandardMaterial({ map: woodTexture });
+
+        const pillarGeometry = new THREE.BoxGeometry(0.1, height, 0.1);
+        const positions = [
+            { x: width / 2 - 0.05, z: length / 2 - 0.05 },
+            { x: -width / 2 + 0.05, z: length / 2 - 0.05 },
+            { x: width / 2 - 0.05, z: -length / 2 + 0.05 },
+            { x: -width / 2 + 0.05, z: -length / 2 + 0.05 }
+        ];
+
+        positions.forEach(pos => {
+            const pillar = new THREE.Mesh(pillarGeometry, woodMaterial);
+            pillar.position.set(pos.x, (height / 2), pos.z);
+            group.add(pillar);
+        });
+
+        const shelfGeometry = new THREE.BoxGeometry(width - 0.2, 0.09, length - 0.2);
+        const shelfMaterial = new THREE.MeshStandardMaterial({ map: woodTexture });
+
+        if (num > 1) {
+            const startY = 0.2;
+            const endY = height - 0.1;
+            const step = (endY - startY) / (num - 1);
+
+            for (let i = 0; i < num; i++) {
+                const shelf = new THREE.Mesh(shelfGeometry, shelfMaterial);
+                shelf.position.y = startY + i * step;
+                group.add(shelf);
+            }
+        }
+        else if (num === 1) {
+            const shelf = new THREE.Mesh(shelfGeometry, shelfMaterial);
+            shelf.position.y = height / 2;
+            group.add(shelf);
+        }
+
+        group.userData.area = {
+            name: "مكتبة",
+            type: "library"
+        };
+
+        return group;
+    }
+
+    // عرض المناطق
+    function renderAreas() {
+        models.forEach(model => scene.remove(model));
+        models = [];
+
+        areas.forEach(area => {
+            let model;
+            if (area.name.includes("مكتبة")) {
+                model = createLibraryModel(
+                    area.width || 20,
+                    area.length || 30,
+                    area.height || 40,
+                    new THREE.Color(0x4CAF50),
+                    area.shelves_count || 4
+                );
+
+                const center = calculateCenter(area.squares);
+                model.position.set(center.x, 0, center.z);
+                scene.add(model);
+                models.push(model);
+
+                model.userData.clickable = true;
+                model.userData.area = area;
+
+                model.traverse(child => {
+                    if (child instanceof THREE.Mesh) {
+                        child.userData.area = area;
+                    }
+                });
+
+                if (area.squares) {
+                    area.squares.forEach(coord => {
+                        const key = `${coord.x},${coord.z}`;
+                        const square = squaresMap.get(key);
+                        if (square) {
+                            square.userData.model = model;
+                            square.userData.areaName = area.name;
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    // حساب المركز
+    function calculateCenter(squares) {
+        let sumX = 0, sumZ = 0;
+        squares.forEach(sq => {
+            sumX += sq.x;
+            sumZ += sq.z;
+        });
+        return {
+            x: sumX / squares.length,
+            z: sumZ / squares.length
+        };
+    }
+
+    // إضافة الإضاءة
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(2, 10, 5);
+    scene.add(light);
+
+    // دالة التهيئة الرئيسية
+    async function initializeApp() {
+        try {
+            // جلب المناطق من API
+            const zonesData = await fetchZonesFromApi();
+            if (zonesData.length > 0) {
+                colorZones(zonesData);
+                showMessage("✅ تم تحميل المناطق وتلوينها بنجاح", true);
+            } else {
+                showMessage("⚠️ لا توجد مناطق متاحة للتلوين", false);
+            }
+        } catch (error) {
+            console.error('خطأ في تهيئة التطبيق:', error);
+        }
+    }
+
+    // دالة التحرير
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+    animate();
+
+    // إعادة الحجم عند تغيير حجم النافذة
+    window.addEventListener('resize', () => {
+        const aspect = window.innerWidth / window.innerHeight;
+        camera.left = -viewSize * aspect / 2;
+        camera.right = viewSize * aspect / 2;
+        camera.top = viewSize / 2;
+        camera.bottom = -viewSize / 2;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // بدء التهيئة عند تحميل الصفحة
+    initializeApp();
+</script>
+</body>
+</html>

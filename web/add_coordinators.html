@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <style>
+        :root {
+            --primary-color: #007E8D;
+            --primary-light: #2a9dac;
+            --primary-dark: #005f6b;
+            --secondary-color: #FF6B35;
+            --accent-color: #00B4D8;
+            --light-bg: #f8f9fa;
+            --dark-text: #343a40;
+            --light-text: #f8f9fa;
+            --border-color: #dee2e6;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --shadow: 0 4px 12px rgba(0,0,0,0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #007E8D);
+            color: var(--dark-text);
+        }
+
+        canvas {
+            display: block;
+        }
+        #colorList {
+            direction: rtl;
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.97);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            width: 320px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        #colorList h3 {
+            margin-top: 0;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 12px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+        }
+
+        #colorList h3::before {
+            content: "📝";
+            margin-left: 10px;
+        }
+
+        .instructions {
+            padding: 10px 0;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            color: var(--dark-text);
+            border-bottom: 1px dashed var(--border-color);
+        }
+
+        #squareList {
+            overflow-y: auto;
+            flex-grow: 1;
+            margin: 15px 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        #squareList li {
+            padding: 10px;
+            margin-bottom: 8px;
+            background-color: rgba(0, 126, 141, 0.05);
+            border-radius: 8px;
+            font-size: 0.95rem;
+        }
+
+        #squareList li strong {
+            color: var(--primary-dark);
+        }
+
+        #printButton {
+            background: linear-gradient(to right, var(--primary-dark), var(--primary-color));
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+            width: 100%;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: var(--transition);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #printButton:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0,0,0,0.15);
+            background: linear-gradient(to right, var(--primary-color), var(--primary-light));
+        }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 126, 141, 0.4); }
+            70% { box-shadow: 0 0 0 12px rgba(0, 126, 141, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 126, 141, 0); }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-light);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-color);
+        }
+    </style>
+
+    <!-- استدعاء مكتبات Three.js الضرورية -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.min.js"></script>
+</head>
+<body>
+<!-- واجهة المستخدم -->
+<div id="colorList" class="pulse">
+    <h3>
+        <strong>تعليمات تصميم المستودع</strong>
+    </h3>
+    <div class="instructions">
+        - اسحب الفأرة لتحديد مساحة المستودع<br>
+        - كل مربع يمثل 1 متر مربع<br>
+        - اضغط على زر "حفظ التصميم" عند الانتهاء
+    </div>
+    <ul id="squareList"></ul>
+    <button id="printButton">حفظ التصميم</button>
+</div>
+
+<script>
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xFFEFEFEF);
+    const aspect = window.innerWidth / window.innerHeight;
+    const viewSize = 30;
+    const camera = new THREE.OrthographicCamera(
+        -viewSize * aspect / 2,
+        viewSize * aspect / 2,
+        viewSize / 2,
+        -viewSize / 2,
+        0.1,
+        1000
+    );
+    camera.position.set(0, 190, 90);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.25;
+    controls.minDistance = 1;
+    controls.maxDistance = 100;
+    controls.minPolarAngle = Math.PI / 6;
+    controls.maxPolarAngle = 3 * Math.PI / 6;
+    controls.enableRotate = false;
+    controls.enablePan = true;
+    controls.enableZoom = true;
+
+    const boundary = 40;
+    controls.addEventListener("change", () => {
+        if (controls.target) {
+            controls.target.x = Math.max(-boundary, Math.min(boundary, controls.target.x));
+            controls.target.z = Math.max(-boundary, Math.min(boundary, controls.target.z));
+        }
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    const gridSize = 30;
+    const gridDivisions = 30;
+    const squareSize = gridSize / gridDivisions;
+
+    const gridHelper = new THREE.GridHelper(gridSize, gridDivisions, 0xcccccc, 0xcccccc);
+    gridHelper.position.y = 0;
+    scene.add(gridHelper);
+
+    const clickableSquares = [];
+    const coloredSquares = [];
+
+    const start = -gridSize / 2 + squareSize / 2;
+    for (let i = 0; i < gridDivisions; i++) {
+        for (let j = 0; j < gridDivisions; j++) {
+            const geometry = new THREE.PlaneGeometry(squareSize, squareSize);
+            const material = new THREE.MeshPhongMaterial({
+                color: 0xffffff,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0,
+                shininess: 50
+            });
+
+            const square = new THREE.Mesh(geometry, material);
+            square.rotation.x = -Math.PI / 2;
+            square.position.set(start + i * squareSize, 0.01, start + j * squareSize);
+
+            scene.add(square);
+            clickableSquares.push(square);
+        }
+    }
+
+    const squareListElement = document.getElementById("squareList");
+    function updateSquareListUI() {
+        squareListElement.innerHTML = '';
+
+        const instructions = document.createElement("li");
+        instructions.innerHTML = `<strong>المساحة المحددة:</strong> ${coloredSquares.length} متر مربع`;
+        squareListElement.appendChild(instructions);
+    }
+
+    let isMouseDown = false;
+    const paintedSquaresSet = new Set();
+
+    window.addEventListener("mousedown", () => {
+        isMouseDown = true;
+    });
+
+    window.addEventListener("mouseup", () => {
+        isMouseDown = false;
+    });
+
+    window.addEventListener("mousemove", (event) => {
+        if (!isMouseDown) return;
+
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(clickableSquares);
+
+        if (intersects.length > 0) {
+            const square = intersects[0].object;
+
+            if (square.material.opacity === 0) {
+                square.material.color.setHex(0x007E8D);
+                square.material.opacity = 0.7;
+
+                coloredSquares.push({
+                    x: square.position.x,
+                    y: square.position.y,
+                    z: square.position.z
+                });
+
+                updateSquareListUI();
+            }
+        }
+    });
+
+    window.addEventListener("click", (event) => {
+        if (isMouseDown) return;
+
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(clickableSquares);
+
+        if (intersects.length > 0) {
+            const square = intersects[0].object;
+            const isColored = square.material.opacity > 0;
+
+            if (isColored) {
+                square.material.color.setHex(0xffffff);
+                square.material.opacity = 0;
+
+                const index = coloredSquares.findIndex(item =>
+                    item.x === square.position.x && item.z === square.position.z
+                );
+                if (index !== -1) {
+                    coloredSquares.splice(index, 1);
+                }
+            } else {
+                square.material.color.setHex(0x007E8D);
+                square.material.opacity = 0.7;
+
+                coloredSquares.push({
+                    x: square.position.x,
+                    y: square.position.y,
+                    z: square.position.z
+                });
+            }
+
+            updateSquareListUI();
+        }
+    });
+
+    function sendToAPI() {
+        const button = document.getElementById("printButton");
+        const originalText = button.textContent;
+
+        button.innerHTML = '<span class="spinner"></span> جاري الحفظ...';
+        button.disabled = true;
+
+        fetch("http://192.168.1.21:8000/api/warehouse-design/coordinates", {
+            method: "POST",
+            headers:  {
+              "Content-Type": "application/json",
+               },
+            body: JSON.stringify({ coordinates: coloredSquares })
+        })
+        .then(response => {
+            if (!response.ok) throw new Error("Network response was not ok");
+            return response.json();
+        })
+        .then(data => {
+            alert("✅ تم حفظ التصميم بنجاح");
+
+            const filteredData = data.data.map(item => ({
+                id: item.id,
+                x: item.x,
+                y: item.y,
+                z: item.z
+            }));
+            localStorage.setItem("coloredSquares", JSON.stringify(filteredData));
+
+            window.location.href = "add_zones.html";
+        })
+        .catch(error => {
+            console.error("Error during fetch:", error.message);
+            alert("❌ حدث خطأ أثناء حفظ التصميم");
+        })
+        .finally(() => {
+            button.textContent = originalText;
+            button.disabled = false;
+        });
+    }
+
+    const light = new THREE.DirectionalLight(0xffffff, 1.2);
+    light.position.set(5, 15, 10);
+    scene.add(light);
+
+    const ambientLight = new THREE.AmbientLight(0x404040, 0.8);
+    scene.add(ambientLight);
+
+    const backLight = new THREE.DirectionalLight(0xffffff, 0.5);
+    backLight.position.set(-5, -5, -5);
+    scene.add(backLight);
+
+    document.getElementById("printButton").addEventListener("click", sendToAPI);
+
+    function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener("resize", () => {
+        const aspect = window.innerWidth / window.innerHeight;
+        camera.left = -viewSize * aspect / 2;
+        camera.right = viewSize * aspect / 2;
+        camera.top = viewSize / 2;
+        camera.bottom = -viewSize / 2;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+</script>
+</body>
+</html>
