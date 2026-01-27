@@ -2,7 +2,7 @@
 # 📦  Warehouse Management System
 
 **A comprehensive system to efficiently and professionally manage daily warehouse operations**
-
+<h1>you can view demo => ../vedio </h1>
 <video width="600" controls>
   <source src="demo/demo.mp4.mp4" type="video/mp4">
 </video>
